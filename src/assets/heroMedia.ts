@@ -10,7 +10,7 @@
 const chunkUrls = (base: string, count: number): string[] =>
   Array.from({ length: count }, (_, i) => `${base}.${String(i + 1).padStart(2, '0')}.txt`);
 
-export const HERO_VIDEO_CHUNKS = chunkUrls('/videos/br-technology-hero-loop.mp4.b64', 8);
+export const HERO_VIDEO_CHUNKS = chunkUrls('/videos/br-technology-hero-loop.mp4.b64', 35);
 export const HERO_POSTER_CHUNKS = chunkUrls('/images/br-technology-hero-poster.webp.b64', 2);
 
 async function decodeChunks(urls: string[], type: string): Promise<string> {
