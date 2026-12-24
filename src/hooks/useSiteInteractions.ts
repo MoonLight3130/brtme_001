@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import emailjs from '@emailjs/browser';
 
 type FieldKey = 'name' | 'email' | 'company' | 'service' | 'message';
 type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -282,15 +283,21 @@ export function useSiteInteractions() {
       });
     }
 
-    /* ---------- Enquiry form: compose a mailto, never fake a send ---------- */
+    /* ---------- Enquiry form: send directly with EmailJS ---------- */
     const form = document.getElementById('consult-form') as HTMLFormElement | null;
     const success = document.getElementById('form-success');
     const summary = document.getElementById('success-summary');
     const successTitle = document.getElementById('success-title');
+    const successMessage = document.getElementById('success-message');
     const copyStatus = document.getElementById('copy-status');
     const mailtoAgain = document.getElementById('mailto-again') as HTMLAnchorElement | null;
     const serviceSelect = document.getElementById('f-service') as HTMLSelectElement | null;
+    const honeypot = document.getElementById('f-website') as HTMLInputElement | null;
+    const submitButton = form?.querySelector<HTMLButtonElement>('.submit-btn') ?? null;
+    const submitLabel = submitButton?.querySelector<HTMLElement>('.btn-label') ?? null;
+    const originalSubmitLabel = submitLabel?.textContent ?? 'Send enquiry';
     let lastEnquiry = '';
+    let sending = false;
 
     const inputs: Record<FieldKey, FieldElement | null> = {
       name: document.getElementById('f-name') as HTMLInputElement | null,
@@ -353,8 +360,29 @@ export function useSiteInteractions() {
     }[char] ?? char));
 
     if (form && success && summary && successTitle && copyStatus && mailtoAgain) {
+      const showResult = (sent: boolean, firstName: string, detail?: string) => {
+        successTitle.textContent = sent
+          ? `Thanks, ${firstName} — your enquiry has been sent.`
+          : 'We could not send your enquiry directly.';
+        if (successMessage) {
+          successMessage.innerHTML = sent
+            ? 'Thank you — your enquiry has been sent to <b>info@brtme.com</b>. We\'ll reply to your business email.'
+            : `${escapeHtml(detail ?? 'Direct sending is unavailable right now.')} Please use the email button below or copy the summary and send it to <b>info@brtme.com</b>.`;
+        }
+        mailtoAgain.hidden = sent;
+        copyStatus.textContent = '';
+        form.hidden = true;
+        success.hidden = false;
+        success.focus();
+      };
+
       onElement(form, 'submit', (event) => {
         event.preventDefault();
+        if (sending) return;
+
+        // Honeypot: silently stop automated submissions without sending.
+        if (honeypot?.value.trim()) return;
+
         let firstInvalid: FieldElement | null = null;
         (Object.keys(inputs) as FieldKey[]).forEach((key) => {
           if (!validateField(key) && !firstInvalid) firstInvalid = inputs[key];
@@ -383,8 +411,6 @@ export function useSiteInteractions() {
           ['About the project', message],
         ];
         const completedRows = rows.filter((row) => row[1]);
-
-        successTitle.textContent = `Thanks, ${firstName} — your enquiry is ready to send.`;
         summary.innerHTML = completedRows
           .map((row) => `<div><b>${escapeHtml(row[0])}:</b> ${escapeHtml(row[1])}</div>`)
           .join('');
@@ -394,11 +420,59 @@ export function useSiteInteractions() {
 
         const subject = `Project enquiry — ${service}${company ? ` (${company})` : ''}`;
         mailtoAgain.href = `mailto:info@brtme.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lastEnquiry)}`;
-        copyStatus.textContent = '';
-        form.hidden = true;
-        success.hidden = false;
-        success.focus();
-        mailtoAgain.click();
+
+        const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
+        const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
+        const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
+        if (!serviceId || !templateId || !publicKey) {
+          showResult(
+            false,
+            firstName,
+            'Online sending is not configured yet.',
+          );
+          return;
+        }
+
+        sending = true;
+        form.setAttribute('aria-busy', 'true');
+        if (submitButton) submitButton.disabled = true;
+        if (submitLabel) submitLabel.textContent = 'Sending…';
+
+        const templateParams = {
+          to_email: 'info@brtme.com',
+          reply_to: email,
+          from_name: name,
+          from_email: email,
+          company: company || 'Not provided',
+          service,
+          message: message || 'Not provided',
+          subject,
+          // Common EmailJS template aliases.
+          name,
+          email,
+          title: subject,
+          time: new Date().toLocaleString(),
+        };
+
+        emailjs
+          .send(serviceId, templateId, templateParams, { publicKey })
+          .then(() => {
+            showResult(true, firstName);
+          })
+          .catch((error: unknown) => {
+            console.error('EmailJS send failed:', error);
+            showResult(
+              false,
+              firstName,
+              'The email service could not send your enquiry.',
+            );
+          })
+          .finally(() => {
+            sending = false;
+            form.removeAttribute('aria-busy');
+            if (submitButton) submitButton.disabled = false;
+            if (submitLabel) submitLabel.textContent = originalSubmitLabel;
+          });
       });
 
       const copyButton = document.getElementById('copy-enquiry');
@@ -438,6 +512,8 @@ export function useSiteInteractions() {
         onElement(sendAnother, 'click', () => {
           form.reset();
           (Object.keys(inputs) as FieldKey[]).forEach(clearError);
+          mailtoAgain.hidden = true;
+          copyStatus.textContent = '';
           success.hidden = true;
           form.hidden = false;
           inputs.name?.focus();
