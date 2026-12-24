@@ -536,10 +536,12 @@
     .step:nth-child(2n),.partner-group:nth-child(2n){padding-left:32px;border-left:1px solid var(--line)}
     .proj,.proj.feature,.proj.wide{grid-column:span 6}
     .proj.feature{grid-column:span 12}
-    .ind-row{grid-template-columns:56px 1fr 44px}
-    .ind-row p{grid-column:2}
+    .ind-row{grid-template-columns:56px minmax(0,1fr) 44px}
+    .ind-row .i-idx{grid-column:1;grid-row:1}
+    .ind-row h3{grid-column:2;grid-row:1;min-width:0}
+    .ind-row p{grid-column:2;grid-row:2}
     .ind-row .i-focus{display:none}
-    .ind-row .i-arrow{grid-row:1}
+    .ind-row .i-arrow{grid-column:3;grid-row:1}
     .contact-grid{grid-template-columns:1fr}
     .footer-grid{grid-template-columns:1fr 1fr}
   }
@@ -611,7 +613,8 @@
     .success-actions .btn{flex:1 1 100%}
     .cta-panel{min-height:300px;gap:48px;padding:40px 24px}
     .footer-grid{grid-template-columns:1fr;gap:36px;padding-bottom:44px}
-    .ind-row{grid-template-columns:44px 1fr 30px;gap:12px 14px;padding:24px 4px}
+    .ind-row{grid-template-columns:44px minmax(0,1fr) 30px;gap:12px 14px;padding:24px 4px}
+    .ind-row h3{font-size:1.5rem}
     .eyebrow{letter-spacing:.22em;gap:12px}
     .eyebrow::before{width:30px}
     .proj{padding:80px 20px 24px;min-height:360px}
