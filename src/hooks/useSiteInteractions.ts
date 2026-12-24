@@ -96,9 +96,16 @@ export function useSiteInteractions() {
     const heroImg = document.getElementById('hero-img');
     let ticking = false;
     const onScroll = () => {
-      header?.classList.toggle('scrolled', window.scrollY > 40);
-      if (!reduced && heroImg && window.scrollY < window.innerHeight * 1.2) {
-        heroImg.style.transform = `scale(1.06) translateY(${window.scrollY * 0.05}px)`;
+      const y = window.scrollY;
+      header?.classList.toggle('scrolled', y > 40);
+      if (!reduced && heroImg && y < window.innerHeight * 1.2) {
+        if (y > 0) {
+          heroImg.classList.add('parallax');
+          heroImg.style.transform = `scale(1.06) translateY(${y * 0.05}px)`;
+        } else {
+          heroImg.classList.remove('parallax');
+          heroImg.style.transform = '';
+        }
       }
       ticking = false;
     };
@@ -213,7 +220,17 @@ export function useSiteInteractions() {
       if (finePointer) onElement(panel, 'mouseenter', () => activatePanel(panel));
       if (toggle) {
         onElement(toggle, 'focus', () => activatePanel(panel));
-        onElement(toggle, 'click', () => activatePanel(panel));
+        onElement(toggle, 'click', () => {
+          activatePanel(panel);
+          if (window.matchMedia('(max-width: 900px)').matches) {
+            nextFrame(() => {
+              const headerHeight = header?.querySelector('.header-bar')?.getBoundingClientRect().height ?? 84;
+              if (panel.getBoundingClientRect().top < headerHeight) {
+                panel.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+              }
+            });
+          }
+        });
       }
     });
     document.querySelectorAll<HTMLElement>('[data-activate]').forEach((link) => {
