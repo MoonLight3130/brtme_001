@@ -19,7 +19,7 @@ export default function Contact() {
             <div className="form-card rv">
               <form id="consult-form" noValidate>
                 <h3>Project enquiry</h3>
-                <p className="form-sub">Complete the form and we'll send your enquiry directly to info@brtme.com.</p>
+                <p className="form-sub">Complete the form and we'll prepare an email to info@brtme.com in your mail app — nothing is sent until you press send there.</p>
 
                 <div className="field-row">
                   <div className="field" data-field="name">
@@ -64,24 +64,19 @@ export default function Contact() {
                   <p className="error" role="alert">Please add a few more words, or leave this blank.</p>
                 </div>
 
-                <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
-                  <label htmlFor="f-website">Website</label>
-                  <input id="f-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
-                </div>
-
-                <button className="btn btn-navy submit-btn" type="submit"><span className="btn-label">Send enquiry</span>
+                <button className="btn btn-navy submit-btn" type="submit"><span className="btn-label">Prepare my enquiry email</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
                 </button>
-                <p className="form-note">Your enquiry is emailed to info@brtme.com. We reply to the business email you provide.</p>
+                <p className="form-note">This form composes an email in your own mail app. It does not send or store anything on this page.</p>
               </form>
 
               <div className="success" id="form-success" hidden tabIndex={-1}>
                 <span className="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>
-                <h3 id="success-title">Your enquiry has been sent.</h3>
-                <p id="success-message">Thank you — your enquiry has been sent to <b>info@brtme.com</b>. We'll reply to your business email.</p>
+                <h3 id="success-title">Your enquiry is ready to send.</h3>
+                <p>We've opened your mail app with the enquiry addressed to <b>info@brtme.com</b> — just press send there. If it didn't open, copy the summary below and email it to us directly.</p>
                 <div className="summary" id="success-summary"></div>
                 <div className="success-actions">
-                  <a className="btn btn-navy" id="mailto-again" href="mailto:info@brtme.com" hidden><span className="btn-label">Open email instead</span></a>
+                  <a className="btn btn-navy" id="mailto-again" href="mailto:info@brtme.com"><span className="btn-label">Open email again</span></a>
                   <button className="btn btn-line" type="button" id="copy-enquiry"><span className="btn-label">Copy enquiry</span></button>
                   <button className="btn btn-line" type="button" id="send-another"><span className="btn-label">Write another</span></button>
                 </div>
