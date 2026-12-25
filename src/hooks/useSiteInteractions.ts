@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-type FieldKey = 'name' | 'email' | 'company' | 'service' | 'message';
+type FieldKey = 'name' | 'email' | 'phone' | 'company' | 'service' | 'message';
 type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /**
@@ -188,7 +188,7 @@ export function useSiteInteractions() {
             io.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.05, rootMargin: '0px 0px 12% 0px' });
+      }, { threshold: 0.01, rootMargin: '80px 0px 18% 0px' });
       revealEls.forEach((el) => io.observe(el));
       cleanups.push(() => io.disconnect());
     } else {
@@ -355,6 +355,7 @@ export function useSiteInteractions() {
     const inputs: Record<FieldKey, FieldElement | null> = {
       name: document.getElementById('f-name') as HTMLInputElement | null,
       email: document.getElementById('f-email') as HTMLInputElement | null,
+      phone: document.getElementById('f-phone') as HTMLInputElement | null,
       company: document.getElementById('f-company') as HTMLInputElement | null,
       service: serviceSelect,
       message: document.getElementById('f-message') as HTMLTextAreaElement | null,
@@ -362,6 +363,10 @@ export function useSiteInteractions() {
     const validators: Record<FieldKey, (value: string) => boolean> = {
       name: (value) => value.trim().length >= 2,
       email: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim()),
+      phone: (value) => {
+        const trimmed = value.trim();
+        return /^[+\d][\d\s()-]{6,}$/.test(trimmed) && (trimmed.match(/\d/g)?.length ?? 0) >= 7;
+      },
       company: () => true,
       service: (value) => value.trim().length > 0,
       message: (value) => {
@@ -431,6 +436,7 @@ export function useSiteInteractions() {
 
         const name = inputs.name?.value.trim() ?? '';
         const email = inputs.email?.value.trim() ?? '';
+        const phone = inputs.phone?.value.trim() ?? '';
         const company = inputs.company?.value.trim() ?? '';
         const service = inputs.service?.value.trim() ?? '';
         const message = inputs.message?.value.trim() ?? '';
@@ -438,21 +444,22 @@ export function useSiteInteractions() {
         const rows: Array<[string, string]> = [
           ['Name', name],
           ['Business email', email],
+          ['Contact number', phone],
           ['Company', company],
           ['Service needed', service],
           ['About the project', message],
         ];
         const completedRows = rows.filter((row) => row[1]);
 
-        successTitle.textContent = `Thanks, ${firstName} — your enquiry is ready to send.`;
+        successTitle.textContent = `Thanks, ${firstName}. Your enquiry is ready to send.`;
         summary.innerHTML = completedRows
           .map((row) => `<div><b>${escapeHtml(row[0])}:</b> ${escapeHtml(row[1])}</div>`)
           .join('');
-        lastEnquiry = `BR Technology — project enquiry\n${completedRows
+        lastEnquiry = `BR Technology: project enquiry\n${completedRows
           .map((row) => `${row[0]}: ${row[1]}`)
           .join('\n')}`;
 
-        const subject = `Project enquiry — ${service}${company ? ` (${company})` : ''}`;
+        const subject = `Project enquiry: ${service}${company ? ` (${company})` : ''}`;
         mailtoAgain.href = `mailto:info@brtme.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lastEnquiry)}`;
         copyStatus.textContent = '';
         form.hidden = true;
@@ -466,8 +473,8 @@ export function useSiteInteractions() {
         onElement(copyButton, 'click', () => {
           const done = (ok: boolean) => {
             copyStatus.textContent = ok
-              ? 'Copied — paste it into an email to info@brtme.com to send your enquiry.'
-              : 'Copying was blocked by the browser — select the summary above and copy it manually.';
+              ? 'Copied. Paste it into an email to info@brtme.com to send your enquiry.'
+              : 'Copying was blocked by the browser. Select the summary above and copy it manually.';
           };
           if (navigator.clipboard?.writeText) {
             navigator.clipboard.writeText(lastEnquiry).then(
